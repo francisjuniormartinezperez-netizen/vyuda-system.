@@ -1,0 +1,31 @@
+VYUDA SYSTEM - INICIO RÁPIDO
+
+FORMA RECOMENDADA
+
+1. Haz doble clic en INICIAR_SISTEMA.bat.
+2. Abre el navegador en:
+
+   http://127.0.0.1:5000
+
+3. No cierres la ventana negra mientras uses el sistema.
+
+FORMA MANUAL
+
+1. Abre Anaconda Prompt.
+2. Entra a esta carpeta.
+3. Ejecuta:
+
+   python web_app.py
+
+DATOS
+
+- Base operativa: data/vyuda_system.db
+- Respaldo limpio anterior a la demo: data/backups/
+- Catálogo inicial: MAESTRO DE PRODUCTOS.xlsx
+- Las copias de seguridad también se descargan desde Administración.
+
+IMPORTANTE
+
+- Para la presentación usa web_app.py.
+- requisiciones.py queda únicamente como respaldo técnico.
+- Los datos de demostración ya están cargados.

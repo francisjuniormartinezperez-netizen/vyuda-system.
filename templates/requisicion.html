@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Requisición #{{ req.id }}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+<header class="topbar"><div><h1>Requisición #{{ req.id }}</h1><p>{{ req.estacion }} · {{ req.fecha }} · {{ req.estado }}</p></div><a class="btn ghost" href="{{ url_for('index') }}">Volver</a></header>
+<main class="single">
+  <section class="card wide">
+    <h2>Detalle solicitado</h2>
+    <table><thead><tr><th>Producto</th><th>Solicitado</th><th>Disponible actual</th><th>Estado</th></tr></thead><tbody>
+      {% for d in detalles %}
+      <tr><td>{{ d.nombre }}</td><td>{{ d.cantidad }} {{ d.unidad }}</td><td>{{ d.stock_actual }} {{ d.unidad }}</td><td>{% if d.cantidad > d.stock_actual %}<span class="badge red">Insuficiente</span>{% else %}<span class="badge green">OK</span>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody></table>
+    {% if req.estado == 'Pendiente' %}
+    <form action="{{ url_for('despachar', req_id=req.id) }}" method="post" class="actions"><button class="btn danger">Despachar y descontar inventario</button></form>
+    {% endif %}
+  </section>
+</main>
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="toast">{% for cat, msg in messages %}<p class="{{ cat }}">{{ msg }}</p>{% endfor %}</div>{% endif %}{% endwith %}
+</body></html>

@@ -1,0 +1,23 @@
+{% extends "erp/base.html" %}
+{% block title %}Despacho | Vyuda System{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">Almacén</span><h1>Centro de despacho</h1><p>Prioriza, prepara y confirma entregas con control de stock.</p></div><span class="badge En-proceso">{{ queue|length }} solicitudes activas</span></div>
+{% if queue %}
+<section class="grid two">
+  <article class="panel"><div class="panel-head"><div><h2>Cola activa</h2><p>Ordenada por prioridad y antigüedad</p></div></div><div class="panel-body queue">
+    {% for row in queue %}<a class="status-{{ row.ESTADO|replace(' ','-') }} {{ 'selected' if requisition and row.ID==requisition.id }} {{ 'urgent' if row.PRIORIDAD=='Urgente' }}" href="{{ url_for('dispatch_center',id=row.ID) }}"><div class="queue-top"><b>{{ row.ID }}</b><span class="badge {{ row.ESTADO|replace(' ','-') }}">{{ row.ESTADO }}</span></div><small>{{ row.ESTACION }} · {{ row.SOLICITANTE }} · {{ row.PRODUCTOS }} productos · {{ row.PRIORIDAD }}</small></a>{% endfor %}
+  </div></article>
+  {% if requisition %}<article class="panel"><div class="panel-head"><div><h2>{{ requisition.id }}</h2><p>Detalle de preparación</p></div><div class="panel-actions"><a class="button whatsapp" target="_blank" rel="noopener" href="{{ url_for('share_requisition_whatsapp',req_id=requisition.id) }}">Compartir por WhatsApp</a><span class="badge {{ requisition.status|replace(' ','-') }}">{{ requisition.status }}</span></div></div><div class="panel-body">
+    <div class="detail-strip"><div><span>Solicitante</span><b>{{ requisition.requester }}</b></div><div><span>Estación</span><b>{{ requisition.station }}</b></div><div><span>Turno</span><b>{{ requisition.shift }}</b></div><div><span>Prioridad</span><b>{{ requisition.priority }}</b></div></div>
+    {% if requisition.comment %}<div class="flash" style="position:static;margin-bottom:15px">{{ requisition.comment }}</div>{% endif %}
+    {% if requisition.status=='Pendiente' %}<form method="post" action="{{ url_for('start_dispatch',req_id=requisition.id) }}"><input type="hidden" name="operator" value="{{ current_user }}"><button class="button" style="width:100%;margin-bottom:14px">Iniciar preparación</button></form>{% endif %}
+    <form method="post" action="{{ url_for('confirm_dispatch',req_id=requisition.id) }}">
+      <input type="hidden" name="operator" value="{{ current_user }}">
+      {% for item in detail %}<div class="dispatch-line"><div><b>{{ item.PRODUCTO }}</b><small>{{ item.ALMACEN }} · solicitado {{ item.SOLICITADO|round(2) }} {{ item.UNIDAD }}</small></div><div><small>Disponible</small><b>{{ item.STOCK|round(2) }}</b></div><div class="field"><label>Entregar</label><input name="qty_{{ item.id }}" type="number" min="0" max="{{ item.SOLICITADO }}" step=".01" value="{{ [item.SOLICITADO,item.STOCK+item.DESPACHADO]|min }}"></div></div>{% endfor %}
+      <div class="field"><label>Nota de despacho</label><textarea name="note" placeholder="Faltantes, sustituciones o instrucciones">{{ requisition.dispatch_note }}</textarea></div>
+      <button class="button primary" style="width:100%;margin-top:12px">Confirmar despacho y actualizar inventario</button>
+    </form>
+  </div></article>{% endif %}
+</section>
+{% else %}<article class="panel"><div class="panel-body"><div class="empty"><b>La cola está al día</b><span>No existen requisiciones pendientes.</span></div></div></article>{% endif %}
+{% endblock %}

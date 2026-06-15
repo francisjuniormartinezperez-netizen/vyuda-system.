@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Movimientos</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+<header class="topbar"><div><h1>Historial de movimientos</h1><p>Entradas, ajustes y despachos del inventario porcionado</p></div><a class="btn ghost" href="{{ url_for('index') }}">Volver</a></header>
+<main class="single"><section class="card wide"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cantidad</th><th>Referencia</th></tr></thead><tbody>{% for m in movimientos %}<tr><td>{{ m.fecha }}</td><td>{{ m.nombre }}</td><td>{{ m.tipo }}</td><td>{{ m.cantidad }} {{ m.unidad }}</td><td>{{ m.referencia }}</td></tr>{% endfor %}</tbody></table></section></main>
+</body></html>

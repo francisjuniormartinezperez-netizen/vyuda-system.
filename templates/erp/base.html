@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Vyuda System{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='erp.css') }}">
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><span class="brand-mark"><img src="{{ url_for('static', filename='logo_vyuda_symbol.png') }}" alt="Logo La Vyuda"></span><div><b>Vyuda System</b><small>Restaurant Operations</small></div></div>
+  <nav>
+    <a class="{{ 'active' if active=='dashboard' }}" href="{{ url_for('dashboard') }}"><i>01</i><span>Resumen ejecutivo</span></a>
+    {% if current_role in ['Administrador', 'Solicitante', 'Almacén'] %}
+    <a class="{{ 'active' if active=='new' }}" href="{{ url_for('new_requisition') }}"><i>02</i><span>Nueva requisición</span></a>
+    {% endif %}
+    {% if current_role in ['Administrador', 'Almacén'] %}
+    <a class="{{ 'active' if active=='dispatch' }}" href="{{ url_for('dispatch_center') }}"><i>03</i><span>Centro de despacho</span></a>
+    {% endif %}
+    {% if current_role in ['Administrador', 'Almacén', 'Gerencia'] %}
+    <a class="{{ 'active' if active=='inventory' }}" href="{{ url_for('inventory') }}"><i>04</i><span>Inventario</span></a>
+    <a class="{{ 'active' if active=='reports' }}" href="{{ url_for('reports') }}"><i>05</i><span>Reportes</span></a>
+    {% endif %}
+    {% if current_role in ['Administrador', 'Gerencia'] %}
+    <a class="{{ 'active' if active=='audit' }}" href="{{ url_for('audit') }}"><i>06</i><span>Trazabilidad</span></a>
+    {% endif %}
+    {% if current_role == 'Administrador' %}
+    <a class="{{ 'active' if active=='admin' }}" href="{{ url_for('admin') }}"><i>07</i><span>Administración</span></a>
+    {% endif %}
+  </nav>
+  <div class="profile">
+    <span class="avatar">{{ current_user[:2]|upper }}</span>
+    <div><b>{{ current_user }}</b><small>{{ current_role }}</small></div>
+    <a href="{{ url_for('logout') }}" title="Cerrar sesión">Salir</a>
+  </div>
+</aside>
+<main class="app-shell">
+  <header class="app-header">
+    <button class="menu-button" onclick="document.body.classList.toggle('menu-open')">☰</button>
+    <div class="location"><span></span> Restaurante principal</div>
+    <div class="header-date">{{ today.strftime('%d/%m/%Y') }}</div>
+  </header>
+  <div class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-stack">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+<script>
+document.addEventListener('click', e => {
+  if (window.innerWidth < 900 && !e.target.closest('.sidebar') && !e.target.closest('.menu-button')) document.body.classList.remove('menu-open');
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

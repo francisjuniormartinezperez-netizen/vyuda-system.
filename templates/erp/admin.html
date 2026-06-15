@@ -1,0 +1,27 @@
+{% extends "erp/base.html" %}
+{% block title %}Administración | Vyuda System{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">Configuración</span><h1>Administración del sistema</h1><p>Catálogo, respaldo y diagnóstico técnico.</p></div><a class="button primary" href="{{ url_for('backup') }}">Descargar respaldo</a></div>
+<section class="metrics" style="grid-template-columns:repeat(4,1fr)">
+  <article class="metric" style="--color:#067647;--soft:#ecfdf3"><div class="metric-head">Integridad <span class="metric-dot"></span></div><strong>{{ 'OK' if health.integrity=='ok' else 'Revisar' }}</strong><small>Base de datos</small></article>
+  <article class="metric"><div class="metric-head">Productos <span class="metric-dot"></span></div><strong>{{ health.products }}</strong><small>Activos</small></article>
+  <article class="metric" style="--color:#6941c6;--soft:#f4f3ff"><div class="metric-head">Requisiciones <span class="metric-dot"></span></div><strong>{{ health.requisitions }}</strong><small>Históricas</small></article>
+  <article class="metric" style="--color:#b54708;--soft:#fff7ed"><div class="metric-head">Auditoría <span class="metric-dot"></span></div><strong>{{ health.events }}</strong><small>Eventos</small></article>
+</section>
+<section class="grid equal">
+  <article class="panel"><div class="panel-head"><div><h2>Crear producto</h2><p>Alta directa al catálogo activo</p></div></div><div class="panel-body"><form class="form-grid" method="post"><div class="field span-2"><label>Nombre</label><input name="name" required></div><div class="field"><label>Almacén</label><input name="warehouse" required></div><div class="field"><label>Categoría</label><input name="category"></div><div class="field"><label>Unidad</label><input name="unit" value="UNI" required></div><div class="field"><label>Existencia</label><input name="stock" type="number" min="0" step=".01" value="0"></div><div class="field"><label>Stock mínimo</label><input name="minimum_stock" type="number" min="0" step=".01" value="0"></div><div class="field"><label>&nbsp;</label><button class="button primary">Guardar producto</button></div></form></div></article>
+  <article class="panel"><div class="panel-head"><div><h2>Estado técnico</h2><p>Información para soporte y migración</p></div></div><div class="panel-body"><div class="detail-strip"><div><span>Motor</span><b>SQLite 3</b></div><div><span>Tablas</span><b>{{ health.tables }}</b></div><div><span>Movimientos</span><b>{{ health.movements }}</b></div><div><span>Tamaño</span><b>{{ (health.size_bytes/1024)|round(1) }} KB</b></div></div><div class="field"><label>Ubicación de la base</label><input readonly value="{{ health.database }}"></div><a class="button" style="width:100%;margin-top:14px" href="{{ url_for('backup') }}">Generar respaldo íntegro</a></div></article>
+</section>
+<article class="panel" style="margin-top:18px"><div class="panel-head"><div><h2>Catálogo activo</h2><p>{{ products|length }} productos disponibles</p></div></div><div class="panel-body table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Almacén</th><th>Categoría</th><th>Producto</th><th>Unidad</th><th>Existencia</th><th>Mínimo</th></tr></thead><tbody>{% for row in products %}<tr><td>{{ row.id }}</td><td>{{ row.ALMACEN }}</td><td>{{ row.CATEGORIA }}</td><td><b>{{ row.PRODUCTO }}</b></td><td>{{ row.UNIDAD }}</td><td>{{ row.STOCK }}</td><td>{{ row.STOCK_MINIMO }}</td></tr>{% endfor %}</tbody></table></div></article>
+<article class="panel" style="margin-top:18px"><div class="panel-head"><div><h2>Productos por estación</h2><p>Define qué artículos aparecen primero para cada equipo</p></div><span class="badge En-proceso">{{ assigned_ids|length }} asignados</span></div><div class="panel-body">
+  <form method="get" class="station-admin-filter"><label>Estación</label><select name="station" onchange="this.form.submit()">{% for station in stations %}<option {{ 'selected' if station==selected_station }}>{{ station }}</option>{% endfor %}</select></form>
+  <form method="post" action="{{ url_for('update_station_catalog') }}"><input type="hidden" name="station" value="{{ selected_station }}">
+    <div class="field" style="margin:12px 0"><label>Buscar dentro del catálogo</label><input id="station-product-search" placeholder="Producto, categoría o almacén"></div>
+    <div class="station-product-list" id="station-product-list">
+      {% for row in products %}<label class="station-product-row" data-search="{{ row.PRODUCTO }} {{ row.CATEGORIA }} {{ row.ALMACEN }}"><input type="checkbox" name="product_ids" value="{{ row.id }}" {{ 'checked' if row.id in assigned_ids }}><span><b>{{ row.PRODUCTO }}</b><small>{{ row.ALMACEN }} · {{ row.CATEGORIA or 'Sin categoría' }} · {{ row.STOCK }} {{ row.UNIDAD }}</small></span></label>{% endfor %}
+    </div>
+    <button class="button primary" style="width:100%;margin-top:12px">Guardar catálogo de {{ selected_station }}</button>
+  </form>
+</div></article>
+{% endblock %}
+{% block scripts %}<script>const stationSearch=document.getElementById('station-product-search');stationSearch.addEventListener('input',()=>{const q=stationSearch.value.toLowerCase();document.querySelectorAll('.station-product-row').forEach(row=>row.hidden=!row.dataset.search.toLowerCase().includes(q))})</script>{% endblock %}

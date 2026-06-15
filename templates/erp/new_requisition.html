@@ -1,0 +1,64 @@
+{% extends "erp/base.html" %}
+{% block title %}Nueva requisición | Vyuda System{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">Solicitudes</span><h1>Nueva requisición</h1><p>Registra productos y envía una solicitud completa a almacén.</p></div></div>
+<form method="post" id="req-form">
+<section class="grid two">
+  <div class="grid">
+    <article class="panel"><div class="panel-head"><div><h2>Información de la solicitud</h2><p>Responsable, estación y prioridad</p></div></div><div class="panel-body"><div class="form-grid">
+      <div class="field"><label>Solicitante</label><input name="requester" required placeholder="Nombre y apellido"></div>
+      <div class="field"><label>Estación</label><select name="station" id="station-select">{% for item in stations %}<option>{{ item }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Turno</label><select name="shift">{% for item in shifts %}<option>{{ item }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Prioridad</label><select name="priority">{% for item in priorities %}<option>{{ item }}</option>{% endfor %}</select></div>
+      <div class="field span-4"><label>Observaciones</label><textarea name="comment" placeholder="Motivo, evento o instrucciones para almacén"></textarea></div>
+    </div></div></article>
+    <article class="panel"><div class="panel-head"><div><h2>Productos para <span id="station-title">Parrilla</span></h2><p>El catálogo se adapta a la estación seleccionada; también puedes filtrar por almacén</p></div><span id="result-count" class="badge En-proceso">0 productos</span></div><div class="panel-body">
+      <div class="warehouse-filter">
+        <button class="warehouse-chip active" type="button" data-warehouse="Todos" onclick="setWarehouse('Todos',this)"><b>Todos</b><small class="warehouse-count">0 productos</small></button>
+        {% for w in warehouses %}<button class="warehouse-chip" type="button" data-warehouse="{{ w.ALMACEN }}" onclick="setWarehouse('{{ w.ALMACEN }}',this)"><b>{{ w.ALMACEN }}</b><small class="warehouse-count">0 disponibles · 0 alertas</small></button>{% endfor %}
+      </div>
+      <div class="catalog-toolbar">
+        <div class="field"><label>Buscar producto</label><input id="product-search" placeholder="Escribe producto o categoría"></div>
+        <div class="field quantity-field"><label>Cantidad</label><input id="product-qty" type="number" min=".01" step=".01" value="1"></div>
+      </div>
+      <div class="availability-banner" id="availability-banner"><span class="availability-dot"></span><div><b>Selecciona un producto</b><small>Verás aquí su existencia y alerta de almacén.</small></div></div>
+      <div class="product-catalog" id="product-catalog">
+        {% for p in products %}
+        <button class="product-card" type="button"
+          data-id="{{ p.id }}" data-name="{{ p.PRODUCTO }}" data-unit="{{ p.UNIDAD }}"
+          data-stock="{{ p.STOCK }}" data-minimum="{{ p.STOCK_MINIMO }}"
+          data-warehouse="{{ p.ALMACEN }}" data-category="{{ p.CATEGORIA }}"
+          data-level="{{ p.NIVEL }}" data-stations="{{ p.ESTACIONES }}" onclick="selectProduct(this)">
+          <span class="product-main"><b>{{ p.PRODUCTO }}</b><small>{{ p.CATEGORIA or 'Sin categoría' }} · {{ p.UNIDAD }}</small></span>
+          <span class="product-stock"><b>{{ p.STOCK|round(2) }}</b><small>{{ p.NIVEL }}</small></span>
+        </button>
+        {% endfor %}
+        <div class="empty catalog-empty" id="catalog-empty"><b>No hay coincidencias</b><span>Cambia el almacén o el texto de búsqueda.</span></div>
+      </div>
+      <button id="add-selected" class="button primary" style="width:100%;margin-top:12px" type="button" onclick="addProduct()" disabled>Agregar producto seleccionado</button>
+    </div></article>
+  </div>
+  <article class="panel"><div class="panel-head"><div><h2>Resumen de requisición</h2><p>Productos listos para enviar</p></div><span id="cart-count" class="badge En-proceso">0 productos</span></div><div class="panel-body">
+    <div id="cart" class="cart"><div class="empty" id="cart-empty"><b>La requisición está vacía</b><span>Agrega productos desde el catálogo.</span></div></div>
+    <button class="button primary" style="width:100%;margin-top:16px" type="submit">Enviar a almacén</button>
+  </div></article>
+</section>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const cart=document.getElementById('cart'), count=document.getElementById('cart-count');
+const cards=[...document.querySelectorAll('.product-card')];
+let selectedProduct=null, activeWarehouse='Todos';
+let activeStation=document.getElementById('station-select').value;
+document.getElementById('product-search').addEventListener('input',filterProducts);
+document.getElementById('station-select').addEventListener('change',e=>{activeStation=e.target.value;document.getElementById('station-title').textContent=activeStation;selectedProduct=null;cards.forEach(x=>x.classList.remove('selected'));document.getElementById('add-selected').disabled=true;document.getElementById('availability-banner').className='availability-banner';document.getElementById('availability-banner').innerHTML='<span class="availability-dot"></span><div><b>Selecciona un producto</b><small>Verás aquí su existencia y alerta de almacén.</small></div>';updateWarehouseCounts();filterProducts()});
+function setWarehouse(name,button){activeWarehouse=name;document.querySelectorAll('.warehouse-chip').forEach(x=>x.classList.remove('active'));button.classList.add('active');filterProducts()}
+function updateWarehouseCounts(){const stationCards=cards.filter(card=>card.dataset.stations.split('|').includes(activeStation));document.querySelectorAll('.warehouse-chip').forEach(chip=>{const warehouse=chip.dataset.warehouse;const scoped=warehouse==='Todos'?stationCards:stationCards.filter(card=>card.dataset.warehouse===warehouse);const available=scoped.filter(card=>card.dataset.level==='Disponible').length;const alerts=scoped.length-available;chip.querySelector('.warehouse-count').textContent=warehouse==='Todos'?`${scoped.length} producto${scoped.length===1?'':'s'}`:`${available} disponibles · ${alerts} alertas`})}
+function filterProducts(){const q=document.getElementById('product-search').value.trim().toLowerCase();let visible=0;cards.forEach(card=>{const stationOk=card.dataset.stations.split('|').includes(activeStation);const warehouseOk=activeWarehouse==='Todos'||card.dataset.warehouse===activeWarehouse;const searchOk=!q||`${card.dataset.name} ${card.dataset.category}`.toLowerCase().includes(q);card.hidden=!(stationOk&&warehouseOk&&searchOk);if(!card.hidden)visible++});document.getElementById('result-count').textContent=`${visible} producto${visible===1?'':'s'}`;document.getElementById('catalog-empty').style.display=visible?'none':'block'}
+function selectProduct(card){cards.forEach(x=>x.classList.remove('selected'));card.classList.add('selected');selectedProduct=card;const banner=document.getElementById('availability-banner');banner.className=`availability-banner ${card.dataset.level.toLowerCase().replaceAll(' ','-')}`;banner.innerHTML=`<span class="availability-dot"></span><div><b>${card.dataset.level}: ${card.dataset.stock} ${card.dataset.unit}</b><small>${card.dataset.warehouse} · stock mínimo ${card.dataset.minimum}</small></div>`;document.getElementById('add-selected').disabled=false}
+function addProduct(){const o=selectedProduct,q=parseFloat(document.getElementById('product-qty').value||0);if(!o||q<=0)return;document.getElementById('cart-empty')?.remove();const existing=document.querySelector(`[data-product="${o.dataset.id}"]`);if(existing){const input=existing.querySelector('[name="quantity"]');input.value=(parseFloat(input.value)+q).toFixed(2)}else{const line=document.createElement('div');line.className='cart-line';line.dataset.product=o.dataset.id;line.innerHTML=`<div><b>${o.dataset.name}</b><small>${o.dataset.warehouse} · ${o.dataset.unit} · disponible ${o.dataset.stock}</small></div><input type="hidden" name="product_id" value="${o.dataset.id}"><input name="quantity" type="number" min=".01" step=".01" value="${q}"><button type="button" class="icon-button" onclick="this.parentElement.remove();refreshCount()">×</button>`;cart.appendChild(line)}refreshCount()}
+function refreshCount(){const n=cart.querySelectorAll('.cart-line').length;count.textContent=`${n} producto${n===1?'':'s'}`;if(!n)cart.innerHTML='<div class="empty" id="cart-empty"><b>La requisición está vacía</b><span>Agrega productos desde el catálogo.</span></div>'}
+updateWarehouseCounts();filterProducts();
+</script>
+{% endblock %}

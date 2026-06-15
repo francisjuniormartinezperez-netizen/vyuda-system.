@@ -1,0 +1,33 @@
+{% extends "erp/base.html" %}
+{% block title %}Resumen | Vyuda System{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">Resumen ejecutivo</span><h1>Centro de operaciones</h1><p>Requisiciones, cumplimiento e inventario en una sola vista.</p></div><a class="button primary" href="{{ url_for('new_requisition') }}">Nueva requisición</a></div>
+<section class="metrics">
+  <article class="metric" style="--color:#175cd3;--soft:#eff4ff"><div class="metric-head">Requisiciones hoy <span class="metric-dot"></span></div><strong>{{ metrics.today }}</strong><small>Solicitudes registradas</small></article>
+  <article class="metric" style="--color:#b54708;--soft:#fff7ed"><div class="metric-head">Pendientes <span class="metric-dot"></span></div><strong>{{ metrics.pending }}</strong><small>Requieren atención</small></article>
+  <article class="metric" style="--color:#067647;--soft:#ecfdf3"><div class="metric-head">Completadas hoy <span class="metric-dot"></span></div><strong>{{ metrics.completed }}</strong><small>Despachos finalizados</small></article>
+  <article class="metric" style="--color:#6941c6;--soft:#f4f3ff"><div class="metric-head">Cumplimiento <span class="metric-dot"></span></div><strong>{{ metrics.fulfillment|round|int }}%</strong><small>Solicitado vs. entregado</small></article>
+  <article class="metric" style="--color:#b42318;--soft:#fef3f2"><div class="metric-head">Stock crítico <span class="metric-dot"></span></div><strong>{{ metrics.critical }}</strong><small>En mínimo o agotado</small></article>
+</section>
+<section class="grid two">
+  <div class="grid">
+    <article class="panel"><div class="panel-head"><div><h2>Consumo por estación</h2><p>Cantidad despachada durante los últimos 30 días</p></div></div><div class="panel-body">
+      {% if stations %}<div class="bars">{% for row in stations %}<div><div class="bar-top"><b>{{ row.ESTACION }}</b><span>{{ "%.1f"|format(row.DESPACHADO) }}</span></div><div class="bar-track"><div class="bar-fill" style="width:{{ row.PERCENT }}%"></div></div></div>{% endfor %}</div>
+      {% else %}<div class="empty"><b>Aún no hay consumo registrado</b><span>Los despachos completarán este análisis automáticamente.</span></div>{% endif %}
+    </div></article>
+    <article class="panel"><div class="panel-head"><div><h2>Actividad reciente</h2><p>Últimas requisiciones registradas</p></div><a class="button" href="{{ url_for('dispatch_center') }}">Ver cola</a></div><div class="panel-body">
+      {% for row in recent %}<div class="list-row"><div><b>{{ row.ID }}</b><small>{{ row.ESTACION }} · {{ row.SOLICITANTE }} · {{ row.PRODUCTOS }} productos</small></div><div class="row-actions"><a class="mini-whatsapp" target="_blank" rel="noopener" href="{{ url_for('share_requisition_whatsapp',req_id=row.ID) }}">WhatsApp</a><span class="badge {{ row.ESTADO|replace(' ','-') }}">{{ row.ESTADO }}</span></div></div>
+      {% else %}<div class="empty"><b>Sin actividad</b><span>Crea la primera requisición.</span></div>{% endfor %}
+    </div></article>
+  </div>
+  <div class="grid">
+    <article class="panel"><div class="panel-head"><div><h2>Inventario crítico</h2><p>Productos que requieren reposición</p></div><span class="badge Rechazada">{{ metrics.critical }} alertas</span></div><div class="panel-body">
+      {% for row in critical %}<div class="list-row"><div><b>{{ row.PRODUCTO }}</b><small>{{ row.ALMACEN }} · mínimo {{ row.STOCK_MINIMO|round(2) }}</small></div><span class="qty">{{ row.STOCK|round(2) }} {{ row.UNIDAD }}</span></div>{% endfor %}
+      <a class="button" style="width:100%;margin-top:14px" href="{{ url_for('inventory', level='Crítico') }}">Revisar inventario</a>
+    </div></article>
+    <article class="panel"><div class="panel-head"><div><h2>Productos más solicitados</h2><p>Demanda consolidada del período</p></div></div><div class="panel-body">
+      {% for row in top_products %}<div class="list-row"><div><b>{{ row.PRODUCTO }}</b><small>{{ row.UNIDAD }}</small></div><strong>{{ row.SOLICITADO|round(1) }}</strong></div>{% endfor %}
+    </div></article>
+  </div>
+</section>
+{% endblock %}
